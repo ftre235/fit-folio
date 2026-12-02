@@ -398,8 +398,8 @@ function trackGarment(it){
  [[0,'#171e24'],[.12,it.color],[.23,'#26303a'],[.34,it.color],[.56,it.color],[.79,'#262e36'],[.9,it.color],[1,'#1d242c']].forEach(([n,c])=>gradient.addColorStop(n,c));
  const torso='M-36 146 Q-28 174 0 174 Q28 174 36 146 L91 166 Q112 172 120 196 ';
  const sleeves=short?'L146 270 L99 286 L85 245 ':'Q139 287 140 365 L134 518 L98 514 L101 370 L85 253 ';
- const right=short?'L-85 245 L-99 286 L-146 270 L-120 196 ':'L-85 253 L-101 370 L-98 514 L-134 518 L-140 365 Q-139 287 -120 196 ';
- const path=upper?torso+sleeves+'Q76 312 80 359 L89 441 Q0 457 -89 441 L-80 359 Q-76 312 '+right+'Q-112 172 -91 166 Z':
+ const leftSleeve=short?'L-99 286 L-146 270 L-120 196 ':'L-101 370 L-98 514 L-134 518 L-140 365 Q-139 287 -120 196 ';
+ const path=upper?torso+sleeves+'Q76 312 80 359 L89 441 Q0 457 -89 441 L-80 359 Q-76 312 -85 '+(short?245:253)+' '+leftSleeve+'Q-112 172 -91 166 Z':
  short?'M-79 419 Q0 431 79 419 L98 582 L96 600 Q55 611 13 601 L1 518 L-12 601 Q-55 613 -98 599 L-99 579Z':
  'M-79 419 Q0 429 79 419 Q97 482 94 556 L87 682 Q85 758 76 835 L76 920 Q61 927 45 920 L39 827 L28 703 L14 608 L0 537 L-14 608 L-28 703 L-39 827 L-45 920 Q-61 927 -76 920 L-76 835 Q-85 758 -87 682 L-94 556 Q-97 482 -79 419Z';
  fill(path,gradient);g.save();g.clip(new Path2D(path));

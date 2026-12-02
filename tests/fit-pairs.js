@@ -1,0 +1,51 @@
+// Run in an isolated studio test tab with the built-in catalogue and default fit offsets.
+async function checkFitPairs(){
+ const groups=cats.map((_,slot)=>base.filter(it=>it.cat<3&&wardrobeSlot(it)===slot));
+ const [tops,bottoms,shoes,outers]=groups;
+ const stage=$('figure'),saved=s.picks,cv=newCanvas(160,272);
+ cv.id='figure';stage.replaceWith(cv);
+ const g=cv.getContext('2d',{willReadFrequently:true}),scale=g.setTransform.bind(g);
+ const ratio=cv.width/500;
+ g.setTransform=(a,b,c,d,e,f)=>scale(a*ratio,b*ratio,c*ratio,d*ratio,e*ratio,f*ratio);
+ const atX=x=>Math.round((250+.816*x)*ratio),atY=y=>Math.round((12+.816*y)*ratio);
+ const report={cases:0,total:tops.length*bottoms.length*(outers.length+1),failures:0,examples:[]};
+ window.fitPairAudit=report;
+ try{
+  for(let pass=0;pass<3;pass++){
+   for(const it of [...tops,...outers]){s.picks=[tops[0].id,1,2,-1];s.picks[wardrobeSlot(it)]=it.id;draw()}
+   for(const it of bottoms){s.picks=[13,it.id,2,-1];draw()}
+   await Promise.all([...images.values()].map(im=>im.decode()));
+  }
+  for(const outer of [null,...outers])for(const top of tops){
+   for(const bottom of bottoms){
+    s.picks=[top.id,bottom.id,shoes[0].id,outer?.id??-1];draw();
+    const d=g.getImageData(0,0,cv.width,cv.height).data;
+    const gaps=[];
+    function band(name,x1,x2,y1,y2){
+     let blank=0;for(let y=atY(y1);y<=atY(y2);y++){
+      let count=0;for(let x=atX(x1);x<=atX(x2);x++)if(d[(y*cv.width+x)*4+3]>155)count++;
+      if(count)blank=0;else if(++blank===2){gaps.push(name);return}
+     }
+    }
+    band('neck',-23,23,80,177);
+    for(const sign of [-1,1]){
+     for(const [name,x1,x2,y1,y2] of [['sleeve/wrist',93,149,212,550],['waist',7,67,419,551],['leg',24,99,551,927],['ankle',22,102,927,983]])
+      band(name+sign,sign<0?-x2:x1,sign<0?-x1:x2,y1,y2);
+    }
+    const visible=outer||top;
+    if(visible.id===211||visible.id===208||visible.id===209||(!outer&&runLayer(top)&&top.shape===5)){
+     // An opaque back collar passed alpha-only checks. Check exposed neck for actual skin colour.
+     const from=visible.id===211?155:149,to=visible.id===211?182:158;
+     for(let y=atY(from);y<=atY(to);y++){
+      const i=(y*cv.width+atX(0))*4;
+      if(!(d[i]>d[i+1]+8&&d[i+1]>d[i+2]+6&&d[i]>105)){gaps.push('back collar');break}
+     }
+    }
+    if(gaps.length){report.failures++;if(report.examples.length<12)report.examples.push([s.picks.slice(),gaps])}
+    report.cases++;
+   }
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  return report;
+ }finally{s.picks=saved;cv.replaceWith(stage);draw()}
+}

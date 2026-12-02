@@ -112,7 +112,7 @@ const familyById=new Map();
 const palette=['#34465a','#827766','#56695d','#834e50','#596078','#404749','#b6a993','#526e78'];
 wardrobeFamilies.forEach(([cat,shape,kind,low,high,mood,detail,names],row)=>{
  names.split('|').forEach((name,n)=>{
-  const id=30+row*4+n,color=palette[(row+3*n)%palette.length];
+  const id=30+row*4+n,color=cat===1&&kind==='run' ? ['#303841','#28354b','#484e54','#384a42'][n] : palette[(row+3*n)%palette.length];
   familyById.set(id,{kind,events:uses[kind],detail});
   const accent=/오버|박스|카고|루즈|워크|코치|그래픽|리플렉티브|메시 짐/.test(name)?2:/옥스퍼드|드레스|테일러드|레더|터틀넥|원턱/.test(name)?3:/러닝|레이스|트레일|트레이닝|트랙|짐 티|휘트니스/.test(name)?1:/코튼|데일리|저지|포켓|크루넥|밴딩/.test(name)?0:mood;
   collection.push([name,cat,shape,color,low,high,accent,uses[kind][0],name.includes('스트라이프')?'stripe':null]);
@@ -193,7 +193,7 @@ function hat(c,look){
 const portraitHems=[514,497,504,516,508,516,550,530,522];
 function clipWaist(c){
   const top=item(s.picks[0]);
-  const hem=top?.cutout?494:top?.tile!==undefined?portraitHems[top.tile]:looks[Math.floor((top?.id??0)/4)]?.hem;
+  const hem=runLayer(top)?439:top?.cutout?494:top?.tile!==undefined?portraitHems[top.tile]:looks[Math.floor((top?.id??0)/4)]?.hem;
   if(hem){
    // Keep the hidden waistband inside the shirt, including the open space between the arms and torso.
    const y=hem-22,centreY=top.tile===7?446:y;
@@ -306,6 +306,21 @@ function migrateFit(it){
  migrationQueue=job.catch(()=>{});fittingJobs.set(it.id,job);
 }
 function wearUpload(c,it,frontOnly=false){
+ if(runLayer(it)){
+  const layer=trackGarment(it);
+  c.save();c.translate(125,6);c.scale(.408,.408);
+  if(it.cat===0){
+   photo(c,1,head);c.save();
+   if(it.shape!==2){c.beginPath();c.rect(-160,511,320,78);c.clip();}
+   else{
+    // The studio short sleeves end lower; bridge to the photographed forearms.
+    c.save();c.beginPath();c.rect(-150,252,300,101);c.clip();c.translate(0,520);c.scale(1,1.4);c.translate(0,-520);photo(c,1,hands[1]);c.restore();
+   }
+   photo(c,1,hands[1]);c.restore();
+  }
+  if(it.cat===1)clipWaist(c);
+  c.drawImage(layer.canvas,layer.x,layer.y);c.restore();return;
+ }
  if(!it.cutout){migrateFit(it);return}
  const im=load(it.cutout);if(!im.naturalWidth)return;
  c.save();c.translate(125,6);c.scale(.408,.408);
@@ -365,6 +380,46 @@ function sampleFabric(im){
  return {d,mean,plain};
 }
 const accessoryCache=new Map();
+// Running separates share their product silhouette with the on-model layer.
+function runLayer(it){
+ const kind=familyById.get(it?.id)?.kind;
+ return it?.cat<2&&(kind==='run'||kind==='runShell');
+}
+const trackLayers=new Map();
+function trackGarment(it){
+ if(trackLayers.has(it.id))return trackLayers.get(it.id);
+ const upper=it.cat===0,short=upper?it.shape===2:it.shape===1;
+ const shell=familyById.get(it.id).kind==='runShell';
+ const x=upper?-155:-108,y=upper?137:418,w=upper?310:216,h=upper?(short?315:390):(short?212:510);
+ const canvas=newCanvas(w,h),g=canvas.getContext('2d');g.translate(-x,-y);
+ const fill=(path,paint)=>{g.fillStyle=paint;g.fill(new Path2D(path))};
+ const line=(path,paint,width)=>{g.strokeStyle=paint;g.lineWidth=width;g.stroke(new Path2D(path))};
+ const gradient=g.createLinearGradient(x,0,-x,0);
+ [[0,'#171e24'],[.12,it.color],[.23,'#26303a'],[.34,it.color],[.56,it.color],[.79,'#262e36'],[.9,it.color],[1,'#1d242c']].forEach(([n,c])=>gradient.addColorStop(n,c));
+ const torso='M-36 146 Q-28 174 0 174 Q28 174 36 146 L91 166 Q112 172 120 196 ';
+ const sleeves=short?'L146 270 L99 286 L85 245 ':'Q139 287 140 365 L134 518 L98 514 L101 370 L85 253 ';
+ const right=short?'L-85 245 L-99 286 L-146 270 L-120 196 ':'L-85 253 L-101 370 L-98 514 L-134 518 L-140 365 Q-139 287 -120 196 ';
+ const path=upper?torso+sleeves+'Q76 312 80 359 L89 441 Q0 457 -89 441 L-80 359 Q-76 312 '+right+'Q-112 172 -91 166 Z':
+ short?'M-79 419 Q0 431 79 419 L98 582 L96 600 Q55 611 13 601 L1 518 L-12 601 Q-55 613 -98 599 L-99 579Z':
+ 'M-79 419 Q0 429 79 419 Q97 482 94 556 L87 682 Q85 758 76 835 L76 920 Q61 927 45 920 L39 827 L28 703 L14 608 L0 537 L-14 608 L-28 703 L-39 827 L-45 920 Q-61 927 -76 920 L-76 835 Q-85 758 -87 682 L-94 556 Q-97 482 -79 419Z';
+ fill(path,gradient);g.save();g.clip(new Path2D(path));
+ if(upper){
+  line('M-39 146 Q0 203 39 146','rgba(12,20,28,.7)',6);
+  for(const sign of [-1,1]){g.save();g.scale(sign,1);
+   line('M38 149 Q52 186 86 219 Q94 228 97 246','rgba(225,235,233,.46)',1.8);
+   line('M89 246 Q68 299 73 376 L80 443','rgba(7,15,24,.5)',3);
+   line('M92 259 L108 285','rgba(220,236,226,.75)',3);g.restore();}
+  if(shell||/하프집/.test(it.name))line(shell?'M0 173 V450':'M0 173 V230','#27343a',3);
+  line('M-87 435 Q0 449 87 435','rgba(15,24,32,.5)',2);
+ }else{
+  fill('M-83 415 H83 V447 Q0 454 -83 447Z','#303940');
+  for(const sign of [-1,1]){g.save();g.scale(sign,1);
+   line(short?'M76 450 L89 595':'M76 450 Q94 528 80 661 L64 910','rgba(210,224,218,.55)',2);
+   line('M68 456 L55 488','rgba(11,19,24,.65)',3);
+   if(!short)line('M66 868 L64 899','#bcc7c9',2.5);g.restore();}
+ }
+ g.restore();const layer={x,y,canvas};trackLayers.set(it.id,layer);return layer;
+}
 function fittedAccessory(it,im,frontOnly){
  const shape=selectedShape(it),key=[it.id,it.cat,shape,frontOnly].join('/');
  if(accessoryCache.has(key))return accessoryCache.get(key);
@@ -458,6 +513,7 @@ function tintGarment(canvas,im,mirrorShoe){
 }
 const flatTopCache=new Map();
 function frontProduct(it,im){
+ if(runLayer(it))return trackGarment(it).canvas;
  if(it.cat!==0)return fittedAccessory(it,im,false)?.canvas;
  const shape=shirtShape(it),key=it.id+'_'+shape;
  if(flatTopCache.has(key))return flatTopCache.get(key);
@@ -551,7 +607,14 @@ function weatherFit(it,event){
  return {gap:Math.max(0,low-target,target-high),mid:Math.abs(target-(low+high)/2),wet};
 }
 function eligible(cat,event){
- const pool=poolFor(cat,event),best=Math.min(...pool.map(i=>weatherFit(i,event).gap));
+ let pool=poolFor(cat,event);
+ if(event===5&&cat<2){
+  const wet=['비','눈','뇌우'].includes(s.w.sky);
+  const targetShape=cat===0?(s.w.temp<=5||(wet&&s.w.temp<=15)?8:s.w.temp>=17?2:5):(s.w.temp>=13?1:2);
+  const practical=pool.filter(it=>selectedShape(it)===targetShape);
+  if(practical.length)pool=practical;
+ }
+ const best=Math.min(...pool.map(i=>weatherFit(i,event).gap));
  return pool.filter(i=>weatherFit(i,event).gap<=best+2);
 }
 function suitability(it,event){

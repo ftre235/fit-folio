@@ -1,0 +1,91 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fit Folio · 무드 비교</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#252b27;font:16px/1.55 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:32px 5vw 60px}header{font:italic bold 28px Georgia;color:#245345;border-bottom:1px solid #bbb;padding-bottom:12px}h1{font-size:clamp(28px,5vw,48px);margin:24px 0 0}h2{font-size:22px;margin-top:28px}p{margin:6px 0 16px}table{border-collapse:collapse;width:100%;background:#fff}th,td{text-align:left;padding:9px;border-bottom:1px solid #ddd}thead{background:#e6ebe3}select{font:inherit;padding:6px;margin:4px 12px 8px 4px}.looks{display:grid;grid-template-columns:1fr 1fr;gap:16px}section{background:white;padding:16px}h3{margin:0}article{border-top:1px solid #ddd;padding:10px 0}article span{display:block}i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:1px solid #8888}summary{cursor:pointer;padding:12px 0}@media(max-width:580px){main{padding:16px}.looks{gap:6px}section{padding:8px}td,th{padding:6px;font-size:14px}article span{font-size:13px}}</style>
+<main><header>Fit Folio.</header><h1>무드별 코디 비교</h1><p>기본 옷장 27벌로 날씨 8가지와 상황 4가지를 조합했습니다. 각 조건에서 네 무드를 모두 한 번씩 실행합니다.</p>
+<h2>전체 128회 결과 · 방식별</h2><table><thead><tr><th>지표</th><th>기존 무드</th><th>새 무드</th></tr></thead><tbody id="totals"></tbody></table>
+<h2>조건별 착장</h2><label>날씨 <select id="wx"></select></label><label>상황 <select id="occ"></select></label><div class="looks" id="looks"></div>
+<details><summary>옷별 사용 횟수와 비교 기준</summary><p>두 방식은 같은 후보, 날씨 필터, 상황 점수, 무드 가중치와 동점 규칙을 사용합니다. 새 방식만 각 옷의 대표 무드를 다시 지정했습니다. 무드 차이는 같은 조건에서 무드 두 개씩 여섯 쌍을 비교해 교체된 부위 수를 평균낸 값입니다. 사진 등록 아이템과 자유 입력 AI 코디는 실험에서 제외했습니다.</p><table><thead><tr><th>옷 / 새 무드</th><th>기존</th><th>신규</th></tr></thead><tbody id="usage"></tbody></table></details></main><script>
+const presets=[
+['바시티 재킷',0,'#756dac',16,0,'jacket'],['와이드 데님',1,'#384058',18,0,'denim'],['코트 스니커즈',2,'#f1e6d0',18,0,'shoe'],['볼캡',3,'#47485e',18,0,'cap'],
+['리넨 티셔츠',0,'#f0e4c5',30,0,'tee'],['코튼 쇼츠',1,'#989d7e',30,2,'short'],['메시 러너',2,'#91a5ab',29,2,'shoe'],['버킷 햇',3,'#ccac83',28,2,'bucket'],
+['울 하프코트',0,'#85695b',3,0,'coat'],['플리츠 슬랙스',1,'#545051',5,3,'denim'],['레더 스니커즈',2,'#483e3c',5,3,'shoe'],['니트 비니',3,'#a94839',4,3,'beanie']];
+const occasions=['일상·통학','출근·미팅','운동·산책','데이트·외출'];
+const baseOccasions=[0,0,3,2,0,2,2,3,1,1,1,0];
+const base=presets.map(([name,cat,color,temp,mood,type],id)=>({id,name,cat,color,temp,mood,type,occasion:baseOccasions[id]}));
+// Each row is one style, with an outer layer, a mid-season top and a summer top.
+const styleTops=[
+ ['차콜 하이넥 코트','#393937',1,1],['그레이 크루넥 니트','#98989a',1,0],['아이보리 크루넥 티','#efe8d9',1,3],
+ ['퀼팅 푸퍼 재킷','#454449',2,0],['틸 오버핏 후디','#517772',2,2],['그래픽 박스 티','#222224',2,0],
+ ['카멜 더블 코트','#a5754c',3,1],['네이비 테일러드 재킷','#293143',3,1],['스트라이프 오픈칼라 셔츠','#a7bdd6',3,3]
+];
+const temperatureBands=[[-12,10],[10,23],[23,36]];
+styleTops.forEach(([name,color,mood,occasion],tile)=>{
+ const [low,high]=temperatureBands[tile%3];
+ base.push({id:12+tile,name,color,mood,occasion,low,high,temp:(low+high)/2,cat:0,tile});
+});
+// Fabric swatches use the same front and on-model fitting templates as uploads.
+const collection=[
+ ['포레스트 체크 셔츠',0,1,'#435d50',12,22,0,0,'check'],
+ ['네이비 스트라이프 티',0,2,'#e5dfcf',22,32,0,3,'stripe'],
+ ['버건디 맨투맨',0,5,'#85464d',9,20,2,0],
+ ['올리브 필드 재킷',0,8,'#747256',6,17,0,2],
+ ['샌드 치노 팬츠',1,2,'#bdab87',12,25,3,1],
+ ['워시드 블랙 진',1,0,'#4c4a4e',6,20,2,0],
+ ['네이비 버뮤다 쇼츠',1,1,'#465168',22,32,1,3],
+ ['포레스트 러닝화',2,1,'#526859',14,29,2,2],
+ ['버건디 레더 스니커즈',2,2,'#774349',5,22,3,3]
+];
+
+collection.forEach(([name,cat,shape,color,low,high,mood,occasion],i)=>base.push({id:21+i,name,cat,color,low,high,temp:(low+high)/2,mood,occasion}));
+const closet=base.filter(i=>i.cat<3);
+
+const groups=[['캐주얼','미니멀','스트리트','클래식'],['차분한','댄디한','빈티지한','스포티한']];
+const tags=[
+ [12,13,14,2,25,27],
+ [18,19,20,9,10,29],
+ [0,1,8,21,22,24,26],
+ [4,5,6,15,16,17,23,28]
+];
+const weather=[
+ ['겨울',-4,55,'눈'],['겨울',5,40,'맑음'],['봄',11,65,'흐림'],['봄',18,50,'맑음'],
+ ['여름',24,85,'비'],['여름',31,78,'맑음'],['가을',20,60,'맑음'],['가을',13,80,'비']
+];
+function outfit(w,occasion,mood,variant){
+ const [season,temp,humidity,sky]=w,wet=['비','눈','뇌우'].includes(sky);
+ const target=temp+({봄:0,여름:2,가을:-1,겨울:-3}[season])+(humidity>=75&&temp>=20?4:0)-(wet?3:0);
+ const distance=i=>Math.max(0,(i.low??i.temp-7)-target,target-(i.high??i.temp+7));
+ return [0,1,2].map(k=>{
+  const candidates=closet.filter(i=>i.cat===k),nearest=Math.min(...candidates.map(distance));
+  const score=i=>distance(i)*1.3+Math.abs(i.temp-target)*.28
+   -((variant?tags[mood].includes(i.id):i.mood===mood)?(k===0?24:8):0)
+   -((i.occasion??0)===occasion?5:0)-(wet&&i.rain?6:0);
+  return candidates.filter(i=>distance(i)<=nearest+4).sort((a,b)=>score(a)-score(b)||b.id-a.id)[0];
+ });
+}
+function measure(variant){
+ const counts=new Map(),sets=new Set();let changed=0,pairs=0;
+ for(const w of weather)for(let o=0;o<4;o++){
+  const looks=groups[variant].map((_,m)=>outfit(w,o,m,variant));
+  looks.forEach((look,m)=>{
+   sets.add(look.map(i=>i.id).join('/'));
+   look.forEach(i=>counts.set(i.id,(counts.get(i.id)||0)+1));
+   for(const other of looks.slice(0,m)){pairs++;changed+=look.filter((i,k)=>i.id!==other[k].id).length}
+  });
+ }
+ return {counts,sets,avg:changed/pairs};
+}
+const stats=[measure(0),measure(1)];
+function row(table,values){const tr=table.insertRow();values.forEach(v=>tr.insertCell().textContent=v)}
+function metric(title,fn){row(totals,[title,...stats.map(fn)])}
+metric('사용한 아이템 / 27',v=>v.counts.size);
+['상의','하의','운동화'].forEach((name,k)=>metric(name+' 사용 종류',v=>closet.filter(i=>i.cat===k&&v.counts.has(i.id)).length));
+metric('서로 다른 전체 착장 / 128',v=>v.sets.size);
+metric('무드 간 평균 교체 부위 / 3',v=>v.avg.toFixed(2));
+closet.forEach(i=>row(usage,[i.name+' · '+groups[1][tags.findIndex(t=>t.includes(i.id))],...stats.map(v=>v.counts.get(i.id)||0)]));
+weather.forEach(([s,t,h,sky],i)=>wx.add(new Option(s+' '+t+'° · '+sky+' · 습도 '+h+'%',i)));
+occasions.forEach((o,i)=>occ.add(new Option(o,i)));
+function show(){looks.replaceChildren();groups.forEach((names,v)=>{
+ const section=document.createElement('section'),heading=document.createElement('h3');heading.textContent=v?'새 무드':'기존 무드';section.append(heading);
+ names.forEach((name,m)=>{const card=document.createElement('article'),title=document.createElement('b');title.textContent=name;card.append(title);
+ for(const it of outfit(weather[wx.value],+occ.value,m,v)){const line=document.createElement('span'),dot=document.createElement('i');dot.style.background=it.color;line.append(dot,it.name);card.append(line)}section.append(card)});looks.append(section)})}
+wx.value=3;wx.onchange=occ.onchange=show;show();
+</script></html>

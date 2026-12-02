@@ -63,6 +63,31 @@ styleTops.forEach(([name,color,mood,occasion],tile)=>{
  const [low,high]=temperatureBands[tile%3];
  base.push({id:12+tile,name,color,mood,occasion,low,high,temp:(low+high)/2,cat:0,tile});
 });
+// Fabric swatches use the same front and on-model fitting templates as uploads.
+const collection=[
+ ['포레스트 체크 셔츠',0,1,'#435d50',12,22,0,0,'check'],
+ ['네이비 스트라이프 티',0,2,'#e5dfcf',22,32,0,3,'stripe'],
+ ['버건디 맨투맨',0,5,'#85464d',9,20,2,0],
+ ['올리브 필드 재킷',0,8,'#747256',6,17,0,2],
+ ['샌드 치노 팬츠',1,2,'#bdab87',12,25,3,1],
+ ['워시드 블랙 진',1,0,'#4c4a4e',6,20,2,0],
+ ['네이비 버뮤다 쇼츠',1,1,'#465168',22,32,1,3],
+ ['포레스트 러닝화',2,1,'#526859',14,29,2,2],
+ ['버건디 레더 스니커즈',2,2,'#774349',5,22,3,3]
+];
+collection.forEach(([name,cat,shape,color,low,high,mood,occasion,pattern],index)=>{
+ const fabric=newCanvas(64,64),ctx=fabric.getContext('2d');
+ ctx.fillStyle=color;ctx.fillRect(0,0,64,64);
+ if(pattern){
+  ctx.fillStyle=pattern==='check'?'#acaa84':'#39465e';
+  for(let n=0;n<64;n+=16){
+   ctx.fillRect(0,n,64,4);
+   if(pattern==='check')ctx.fillRect(n,0,3,64);
+  }
+ }
+ const swatch=fabric.toDataURL();
+ base.push({id:21+index,name,cat,shape,color,low,high,temp:(low+high)/2,mood,occasion,src:swatch,cutout:swatch,isolated:true});
+});
 const styleNotes=[
  '데님과 편한 기본 아이템으로 힘을 뺐어요.',
  '장식을 줄이고 단순한 선과 차분한 색을 골랐어요.',
@@ -725,7 +750,7 @@ $('addShortcut').onclick=()=>$('add').click();
 $('heroFit').onclick=()=>{s.mood=2;recommend();navigate('fit')};
 function refreshHome(){
  if(currentPage!=='home')return;
- $('rail').replaceChildren(...[0,1,6,13,16,8].map(id=>{const it=item(id),b=button('',()=>{s.picks[it.cat]=id;save();navigate('fit')});b.append(thumb(it));label(b,'span',it.name);return b}));
+ $('rail').replaceChildren(...[21,25,29,22,27,28].map(id=>{const it=item(id),b=button('',()=>{s.picks[it.cat]=id;save();navigate('fit')});b.append(thumb(it));label(b,'span',it.name);return b}));
 }
 
 async function followLocalPreview(){

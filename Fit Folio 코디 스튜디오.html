@@ -208,6 +208,15 @@ function lower(c,look,legs){
  c.restore();
 }
 function bareLegs(c){
+ if(runLayer(item(s.picks[1]))&&selectedShape(item(s.picks[1]))===1){
+  const im=load(modelSheet);if(!im.naturalWidth)return;
+  // Only sample exposed skin below the original shorts. Keep the calf and ankle anchored to the shoes.
+  const cx=looks[1].center;
+  for(const [sourceY,sourceHeight,top,bottom] of [[696,39,562,747],[735,163,747,942]]){
+   c.drawImage(im,cx-98,sourceY,194,sourceHeight,-98,top,194,bottom-top);
+  }
+  return;
+ }
  c.save();c.translate(0,676);c.scale(1,1.20);c.translate(0,-676);
  photo(c,1,'M-116 675 Q-62 688 -13 678 L-31 898 -91 898Z M16 678 Q62 688 112 675 L90 898 31 898Z');
  c.restore();

@@ -262,7 +262,7 @@ document.addEventListener('pointercancel',releasePointer,true);
 window.addEventListener('blur',()=>{pressedPointers.clear();if(imageDirty)queueImageRender()});
 function load(src){
  if(!images.has(src)){
-  const im=new Image();images.set(src,im);im.onload=queueImageRender;im.src=src;
+  const im=new Image();images.set(src,im);im.onload=()=>{neckBlends.clear();queueImageRender()};im.src=src;
  }
  return images.get(src);
 }
@@ -452,7 +452,7 @@ function wearUpload(c,it,frontOnly=false){
    }
    c.restore();return;
   }
-  if(it.cat===0){photo(c,1,head);c.save();c.beginPath();c.rect(-155,509,310,76);c.clip();photo(c,1,hands[1]);c.restore()}
+  if(it.cat===0){if(!load(studioPortrait).naturalWidth)photo(c,1,head);c.save();c.beginPath();c.rect(-155,509,310,76);c.clip();photo(c,1,hands[1]);c.restore()}
   else clipWaist(c);
   c.drawImage(garment,-it.width/2,it.cat===0?140:400,it.width,it.cat===0?384:550);
   if(it.cat===0)wornNeck(c,it,[-it.width/2,140,it.width,384,it.crop[2],it.crop[3]]);
@@ -462,7 +462,7 @@ function wearUpload(c,it,frontOnly=false){
   const layer=trackGarment(it);if(!layer)return;
   c.save();c.translate(125,6);c.scale(.408,.408);
   if(it.cat===0){
-   photo(c,1,head);c.save();
+   if(!load(studioPortrait).naturalWidth)photo(c,1,head);c.save();
    if(it.shape!==2){c.beginPath();c.rect(-160,511,320,78);c.clip();}
    else{
     // The studio short sleeves end lower; bridge to the photographed forearms.
@@ -658,14 +658,38 @@ function revealInner(c,outer,inner){
  c.translate(cx+f.x,cy+f.y);c.scale(f.z,f.z);c.translate(-cx,-cy);
  paintLayer(c,0,inner);c.restore();
 }
+const studioPortrait='studio-face.webp';
+const neckBlends=new Map();
 function studioFace(c){
- const portrait=load('studio-face.webp');
- if(!portrait.naturalWidth)return;
+ const portrait=load(studioPortrait);if(!portrait.naturalWidth)return;
  c.save();c.translate(125,6);c.scale(.408,.408);
- // Remove the hair and face baked into the garment portraits. Keep the photographed collar and lower neck.
- c.clearRect(-77,-13,154,148);
- c.drawImage(portrait,-53,0,106,148);
- c.restore();
+ // Anchor the jaw near the collar. Retain the photographed garment anywhere it crosses the neck.
+ c.clearRect(-77,-14,154,149);
+ c.save();c.beginPath();c.rect(-65,-2,130,137);c.clip();
+ c.drawImage(portrait,-61,-1,122,186);c.restore();
+ const top=visibleTop(),inner=item(s.picks[0]);
+ const key=[top.id,inner.id,shirtShape(top),shirtShape(inner),JSON.stringify(fit(0)),JSON.stringify(fit(3))].join('/');
+ let blend=neckBlends.get(key);
+ if(!blend){
+  // Work in model coordinates at a fixed resolution, independent of the display pixel ratio.
+  const x=-46,y=135,w=92,h=50,scale=2,cv=newCanvas(w*scale,h*scale),g=cv.getContext('2d');
+  const m=c.getTransform();
+  g.drawImage(c.canvas,m.e+m.a*x,m.f+m.d*y,m.a*w,m.d*h,0,0,cv.width,cv.height);
+  const skin=g.getImageData(0,0,cv.width,cv.height).data;
+  g.clearRect(0,0,cv.width,cv.height);
+  g.drawImage(portrait,(-61-x)*scale,(-1-y)*scale,122*scale,186*scale);
+  const pixels=g.getImageData(0,0,cv.width,cv.height),out=pixels.data;
+  for(let py=0;py<cv.height;py++)for(let px=0;px<cv.width;px++){
+   const i=(py*cv.width+px)*4,Y=y+py/scale;
+   const skinWeight=Math.min(1,Math.max(0,(skin[i]-skin[i+1]-5)/12),Math.max(0,(skin[i+1]-skin[i+2]-2)/8),Math.max(0,(skin[i]-85)/45));
+   const fade=Math.max(0,Math.min(1,(179-Y)/13));
+   out[i+3]*=fade*Math.max(skinWeight,1-skin[i+3]/255);
+  }
+  g.putImageData(pixels,0,0);blend=cv;
+  if(neckBlends.size>=64)neckBlends.clear();
+  neckBlends.set(key,cv);
+ }
+ c.drawImage(blend,-46,135,92,50);c.restore();
 }
 function draw(){
  const top=visibleTop();

@@ -16,6 +16,13 @@ async function checkFitPairs(){
    for(const it of bottoms){s.picks=[13,it.id,2,-1];draw()}
    await Promise.all([...images.values()].map(im=>im.decode()));
   }
+  // Native-resolution regression: the old studio neck produced a visible skin spur
+  // outside the left collar of the denim trucker. Check the reported outfit directly.
+  cv.replaceWith(stage);
+  s.picks=[13,201,212,208];draw();
+  const spur=stage.getContext('2d').getImageData(Math.round(250-41*.816),Math.round(12+160*.816),1,1).data;
+  if(spur[3]>30){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
+  stage.replaceWith(cv);
   // Switching any upper layer must keep the same portrait, including its silhouette.
   let referenceFace;
   for(const it of [...tops,...outers]){

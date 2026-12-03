@@ -20,7 +20,7 @@ async function checkFitPairs(){
   // outside the left collar of the denim trucker. Check the reported outfit directly.
   cv.replaceWith(stage);
   s.picks=[13,201,212,208];draw();
-  const spur=stage.getContext('2d').getImageData(Math.round(250-41*.816),Math.round(12+160*.816),1,1).data;
+  const spur=stage.getContext('2d').getImageData(Math.round(250-41*shoulderWidth*.816),Math.round(12+160*.816),1,1).data;
   if(spur[3]>30){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
   stage.replaceWith(cv);
   // Switching any upper layer must keep the same portrait, including its silhouette.
@@ -42,7 +42,7 @@ async function checkFitPairs(){
    for(let y=atY(120);y<atY(410);y++)for(let x=atX(-110);x<=atX(110);x++){
     const i=(y*cv.width+x)*4;
     if(Math.max(...[0,1,2].map(k=>Math.abs(plain[i+k]-striped[i+k])))<20)continue;
-    const mx=((x+.5)/ratio-250)/.816,my=((y+.5)/ratio-12)/.816;
+    const mx=((x+.5)/ratio-250)/(.816*shoulderWidth),my=((y+.5)/ratio-12)/.816;
     // Allow one antialiased pixel around the mask border.
     if(opening&&[-2,0,2].some(dx=>[-2,0,2].some(dy=>g.isPointInPath(opening,(mx+dx)*2*ratio,(my+dy)*2*ratio))))inside++;
     else outside++;
@@ -63,7 +63,7 @@ async function checkFitPairs(){
     }
     band('neck',-23,23,80,177);
     for(const sign of [-1,1]){
-     for(const [name,x1,x2,y1,y2] of [['sleeve/wrist',93,149,212,550],['waist',7,67,419,551],['leg',24,99,551,927],['ankle',22,102,927,983]])
+     for(const [name,x1,x2,y1,y2] of [['sleeve/wrist',93*shoulderWidth,149*shoulderWidth,212,550],['waist',7,67,419,551],['leg',24,99,551,927],['ankle',22,102,927,983]])
       band(name+sign,sign<0?-x2:x1,sign<0?-x1:x2,y1,y2);
     }
     const visible=outer||top;

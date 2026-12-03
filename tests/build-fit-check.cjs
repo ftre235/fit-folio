@@ -5,7 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const studio = fs.readFileSync(path.join(__dirname, '..', 'Fit Folio 코디 스튜디오.html'), 'utf8');
 const suite = fs.readFileSync(path.join(__dirname, 'fit-pairs.js'), 'utf8');
-const startup = studio.lastIndexOf("document.querySelector('main').inert=true;");
+const startup = studio.lastIndexOf("startStudio();");
 if (startup < 0) throw Error('Could not find the studio startup');
 const runner = `
 s=structuredClone(fresh);

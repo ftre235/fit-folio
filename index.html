@@ -658,6 +658,15 @@ function revealInner(c,outer,inner){
  c.translate(cx+f.x,cy+f.y);c.scale(f.z,f.z);c.translate(-cx,-cy);
  paintLayer(c,0,inner);c.restore();
 }
+function studioFace(c){
+ const portrait=load('studio-face.webp');
+ if(!portrait.naturalWidth)return;
+ c.save();c.translate(125,6);c.scale(.408,.408);
+ // Remove the hair and face baked into the garment portraits. Keep the photographed collar and lower neck.
+ c.clearRect(-77,-13,154,148);
+ c.drawImage(portrait,-53,0,106,148);
+ c.restore();
+}
 function draw(){
  const top=visibleTop();
  const c=$('figure').getContext('2d');
@@ -684,6 +693,7 @@ function draw(){
   if(k===0&&it.id===s.picks[3])revealInner(c,it,item(s.picks[0]));
   c.restore();
  }
+ studioFace(c);
 }
 function tintGarment(canvas,im,mirrorShoe){
  const {width:w,height:h}=canvas,g=canvas.getContext('2d');

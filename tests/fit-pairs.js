@@ -16,6 +16,15 @@ async function checkFitPairs(){
    for(const it of bottoms){s.picks=[13,it.id,2,-1];draw()}
    await Promise.all([...images.values()].map(im=>im.decode()));
   }
+  // Switching any upper layer must keep the same portrait, including its silhouette.
+  let referenceFace;
+  for(const it of [...tops,...outers]){
+   s.picks=[13,1,2,-1];s.picks[wardrobeSlot(it)]=it.id;draw();
+   const x=atX(-72),y=atY(0);
+   const face=g.getImageData(x,y,atX(72)-x,atY(132)-y).data;
+   if(!referenceFace){referenceFace=face;if(!face.some((v,i)=>i%4===3&&v>200))throw Error('Missing studio face')}
+   else if(face.some((v,i)=>v!==referenceFace[i])){report.failures++;report.examples.push(['model identity',it.id])}
+  }
   // Change only the inner shirt, then compare the actual fitted pixels at the neckline and lapels.
   report.outerChecks=0;
   for(const outer of outers){

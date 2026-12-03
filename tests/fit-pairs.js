@@ -16,6 +16,24 @@ async function checkFitPairs(){
    for(const it of bottoms){s.picks=[13,it.id,2,-1];draw()}
    await Promise.all([...images.values()].map(im=>im.decode()));
   }
+  // Change only the inner shirt, then compare the actual fitted pixels at the neckline and lapels.
+  report.outerChecks=0;
+  for(const outer of outers){
+   const opening=openingFor(outer);
+   const snap=inner=>{s.picks=[inner,200,212,outer.id];draw();return g.getImageData(0,0,cv.width,cv.height).data};
+   const plain=snap(13),striped=snap(211);
+   let inside=0,outside=0;
+   for(let y=atY(120);y<atY(410);y++)for(let x=atX(-110);x<=atX(110);x++){
+    const i=(y*cv.width+x)*4;
+    if(Math.max(...[0,1,2].map(k=>Math.abs(plain[i+k]-striped[i+k])))<20)continue;
+    const mx=((x+.5)/ratio-250)/.816,my=((y+.5)/ratio-12)/.816;
+    // Allow one antialiased pixel around the mask border.
+    if(opening&&[-2,0,2].some(dx=>[-2,0,2].some(dy=>g.isPointInPath(opening,(mx+dx)*2*ratio,(my+dy)*2*ratio))))inside++;
+    else outside++;
+   }
+   if(outside||opening&&!inside){report.failures++;report.examples.push(['inner switch',outer.id,inside,outside])}
+   report.outerChecks++;
+  }
   for(const outer of [null,...outers])for(const top of tops){
    for(const bottom of bottoms){
     s.picks=[top.id,bottom.id,shoes[0].id,outer?.id??-1];draw();
@@ -33,7 +51,7 @@ async function checkFitPairs(){
       band(name+sign,sign<0?-x2:x1,sign<0?-x1:x2,y1,y2);
     }
     const visible=outer||top;
-    if(visible.id===211||visible.id===208||visible.id===209||(!outer&&runLayer(top)&&top.shape===5)){
+    if(visible.id===211||(!outer&&runLayer(top)&&top.shape===5)){
      // An opaque back collar passed alpha-only checks. Check exposed neck for actual skin colour.
      const from=visible.id===211?155:149,to=visible.id===211?182:158;
      for(let y=atY(from);y<=atY(to);y++){

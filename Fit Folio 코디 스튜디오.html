@@ -615,6 +615,49 @@ function fittedPortrait(it,im){
  }
  g.putImageData(pixels,0,0);portraitCache.set(key,cv);return cv;
 }
+// The opening follows the inner edge of the lapels in each registered studio photo.
+function portraitOpening(outline){
+ const result=new Path2D();
+ result.addPath(new Path2D(outline),new DOMMatrix([1.4,0,0,1.4,0,11+78*1.4]));
+ return result;
+}
+const outerOpenings={
+ cardigan:new Path2D('M-28 149 Q0 143 28 149 Q27 182 17 211 L1 265 L-17 215 Q-26 184 -28 149Z'),
+ halfCoat:new Path2D('M-29 140 Q0 161 30 140 Q31 156 26 180 Q18 218 4 261 L-5 230 Q-14 198 -21 180 Q-28 158 -29 140Z'),
+ camel:portraitOpening('M-21 20 Q0 34 22 20 L22 35 Q18 53 1 81 Q-13 58 -20 37Z'),
+ tailored:portraitOpening('M-24 17 Q0 34 23 16 Q23 30 23 40 Q14 93 -1 153 Q-16 91 -24 40Z'),
+ coat:portraitOpening('M-22 23 Q0 38 22 23 L20 39 Q14 58 1 80 L-16 50Z'),
+ blazer:portraitOpening('M-25 18 Q0 35 24 18 L23 40 Q15 85 0 150 Q-12 102 -23 41Z')
+};
+function openingFor(it){
+ if(it.crop){
+  if(it.id===210)return outerOpenings.cardigan;
+  if(!neckOpenings[it.id])return null;
+  const fitted=new Path2D();
+  fitted.addPath(new Path2D(neckOpenings[it.id]),new DOMMatrix([it.width/it.crop[2],0,0,384/it.crop[3],-it.width/2,140]));
+  return fitted;
+ }
+ if(it.tile!==undefined)return it.tile===6?outerOpenings.camel:it.tile===7?outerOpenings.tailored:null;
+ if(!it.src)return it.id===8?outerOpenings.halfCoat:null;
+ if(runLayer(it))return null;
+ const shape=shirtShape(it);
+ return shape===6?outerOpenings.coat:shape===7?outerOpenings.blazer:null;
+}
+function paintLayer(c,k,it){
+ c.save();
+ if(it.src)wearUpload(c,it);
+ else{c.translate(125,6);c.scale(.408,.408);studioLayer(c,k,it,true)}
+ c.restore();
+}
+function revealInner(c,outer,inner){
+ const opening=openingFor(outer);
+ if(!opening||!inner)return;
+ const mask=new Path2D();mask.addPath(opening,new DOMMatrix([.408,0,0,.408,125,6]));
+ c.save();c.clip(mask);
+ const f=inner.cutout?{x:0,y:0,z:1}:fit(0),[x,y,w,h]=boxes[0],cx=x+w/2,cy=y+h/2;
+ c.translate(cx+f.x,cy+f.y);c.scale(f.z,f.z);c.translate(-cx,-cy);
+ paintLayer(c,0,inner);c.restore();
+}
 function draw(){
  const top=visibleTop();
  const c=$('figure').getContext('2d');
@@ -637,18 +680,8 @@ function draw(){
   }
   const f=it.cutout?{x:0,y:0,z:1}:fit(wardrobeSlot(it)),[x,y,w,h]=boxes[k],cx=x+w/2,cy=y+h/2;
   c.save();c.translate(cx+f.x,cy+f.y);c.scale(f.z,f.z);c.translate(-cx,-cy);
-  if(it.src)wearUpload(c,it);
-  else{c.translate(125,6);c.scale(.408,.408);studioLayer(c,k,it,true);}
-  if(k===0&&it.id===210&&s.picks[3]===210){
-   // The cardigan product photo includes a display tee. Reveal the chosen inner layer inside its V.
-   const inner=item(s.picks[0]);
-   if(inner){
-    c.save();const aperture=new Path2D('M-28 149 Q0 143 28 149 Q27 182 17 211 L1 265 L-17 215 Q-26 184 -28 149Z');
-    const screen=new Path2D();screen.addPath(aperture,new DOMMatrix([.408,0,0,.408,125,6]));c.clip(screen);
-    if(inner.src)wearUpload(c,inner);else{c.translate(125,6);c.scale(.408,.408);studioLayer(c,0,inner,true)}
-    c.restore();
-   }
-  }
+  paintLayer(c,k,it);
+  if(k===0&&it.id===s.picks[3])revealInner(c,it,item(s.picks[0]));
   c.restore();
  }
 }

@@ -761,19 +761,21 @@ function studioFace(c){
  }
  c.drawImage(blend,-46,135,92,50);c.restore();
 }
-// The photographic head and the catalogue garments have different shoulder
-// proportions. Register the whole upper layer, including its arms and inner mask,
-// at the centre line; lower layers retain their own leg and shoe widths.
-const shoulderWidth=1.22;
-function registerShoulders(c){
- c.translate(125,0);c.scale(shoulderWidth,1);c.translate(-125,0);
+// Worn portraits already encode shoulder ease. Only the narrow product
+// cutouts need a small adjustment when registered to the standing model.
+function shoulderScale(top){
+ return top?.crop ? 1.08 : 1;
+}
+function registerShoulders(c,top){
+ const width=shoulderScale(top);
+ c.translate(125,0);c.scale(width,1);c.translate(-125,0);
 }
 function draw(){
  const top=visibleTop();
  const c=$('figure').getContext('2d');
  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,250,425);
  {
-  c.save();registerShoulders(c);c.translate(125,6);c.scale(.408,.408);if(top?.tile===undefined&&!top?.cutout)photo(c,Math.floor((top?.src?4:top.id)/4),head);
+  c.save();registerShoulders(c,top);c.translate(125,6);c.scale(.408,.408);if(top?.tile===undefined&&!top?.cutout)photo(c,Math.floor((top?.src?4:top.id)/4),head);
   if(top?.src&&!top.cutout){photo(c,1,looks[1].top);photo(c,1,hands[1]);}
   c.restore();c.save();c.translate(125,6);c.scale(.408,.408);
   if(item(s.picks[1])?.src&&!item(s.picks[1]).cutout){bareLegs(c);lower(c,1,true);}
@@ -791,7 +793,7 @@ function draw(){
   }
   const f=it.cutout?{x:0,y:0,z:1}:fit(wardrobeSlot(it)),[x,y,w,h]=boxes[k],cx=x+w/2,cy=y+h/2;
   c.save();c.translate(cx+f.x,cy+f.y);c.scale(f.z,f.z);c.translate(-cx,-cy);
-  if(k===0)registerShoulders(c);
+  if(k===0)registerShoulders(c,top);
   paintLayer(c,k,it);
   if(k===0&&it.id===s.picks[3])revealInner(c,it,item(s.picks[0]));
   c.restore();

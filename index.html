@@ -730,13 +730,12 @@ function revealInner(c,outer,inner){
 }
 const studioPortrait='studio-face.webp';
 const neckBlends=new Map();
+const portraitFace=new Path2D('M-65 -2 H65 V135 H30 Q23 147 7 152 Q0 155 -7 152 Q-23 147 -30 135 H-65 Z');
 function studioFace(c){
  const portrait=load(studioPortrait);if(!portrait.naturalWidth)return;
  c.save();c.translate(125,6);c.scale(.408,.408);
  // Anchor the jaw near the collar. Retain the photographed garment anywhere it crosses the neck.
  c.clearRect(-95,-14,190,149);
- c.save();c.beginPath();c.rect(-65,-2,130,137);c.clip();
- c.drawImage(portrait,-62,12,124,177);c.restore();
  const top=visibleTop(),inner=item(s.picks[0]);
  const key=[top.id,inner.id,shirtShape(top),shirtShape(inner),JSON.stringify(fit(0)),JSON.stringify(fit(3))].join('/');
  let blend=neckBlends.get(key);
@@ -759,7 +758,12 @@ function studioFace(c){
   if(neckBlends.size>=64)neckBlends.clear();
   neckBlends.set(key,cv);
  }
- c.drawImage(blend,-46,135,92,50);c.restore();
+ c.drawImage(blend,-46,135,92,50);
+ // The portrait's chin extends below the neckline blending region's top.
+ // Paint the face last, following the jaw so the collar can still cover the neck.
+ c.clip(portraitFace);
+ c.clearRect(-65,-2,130,158);
+ c.drawImage(portrait,-62,12,124,177);c.restore();
 }
 // Worn portraits already encode shoulder ease. Only the narrow product
 // cutouts need a small adjustment when registered to the standing model.

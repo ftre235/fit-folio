@@ -24,11 +24,14 @@ async function checkFitPairs(){
   if(spur[3]>30){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
   stage.replaceWith(cv);
   // Switching any upper layer must keep the same portrait, including its silhouette.
-  let referenceFace;
+  let referenceFace,referenceChin;
   for(const it of [...tops,...outers]){
    s.picks=[13,1,2,-1];s.picks[wardrobeSlot(it)]=it.id;draw();
    const x=atX(-72),y=atY(0);
    const face=g.getImageData(x,y,atX(72)-x,atY(132)-y).data;
+   const chin=g.getImageData(atX(-7),atY(135),atX(7)-atX(-7),atY(148)-atY(135)).data;
+   if(referenceChin && chin.some((v,i)=>v!==referenceChin[i])){report.failures++;report.examples.push(['garment on chin',it.id])}
+   referenceChin=chin;
    if(!referenceFace){referenceFace=face;if(!face.some((v,i)=>i%4===3&&v>200))throw Error('Missing studio face')}
    else if(face.some((v,i)=>v!==referenceFace[i])){report.failures++;report.examples.push(['model identity',it.id])}
   }

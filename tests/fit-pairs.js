@@ -22,6 +22,23 @@ async function checkFitPairs(){
   s.picks=[13,201,212,208];draw();
   const spur=stage.getContext('2d').getImageData(Math.round(250-41*shoulderScale(visibleTop())*.816),Math.round(12+160*.816),1,1).data;
   if(spur[3]>30){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
+  // An overlapping arm photo made a visible step midway down each bare arm.
+  for(const tee of tops.filter(it=>runLayer(it)&&it.shape===2)){
+   s.picks=[tee.id,200,212,-1];draw();
+   for(const side of [-1,1]){
+    const x=Math.round(250+.816*(side<0?-151:90)),y=Math.round(12+.816*320);
+    const patch=stage.getContext('2d').getImageData(x,y,50,34).data;
+    let lastEdge;
+    for(let row=0;row<34;row++){
+     let edge;
+     for(let col=0;col<50;col++){const px=side<0?col:49-col;if(patch[(row*50+px)*4+3]>140){edge=px;break}}
+     if(edge===undefined||(lastEdge!==undefined&&Math.abs(edge-lastEdge)>2)){
+      report.failures++;report.examples.push(['bare arm edge',tee.id,side,row]);break
+     }
+     lastEdge=edge;
+    }
+   }
+  }
   // A floating strip of hood lining used to cross the throat above the zipper.
   for(const shell of outers.filter(it=>runLayer(it)&&it.shape===8)){
    s.picks=[tops.find(it=>runLayer(it)&&it.shape===5).id,200,212,shell.id];draw();

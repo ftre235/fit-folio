@@ -22,6 +22,16 @@ async function checkFitPairs(){
   s.picks=[13,201,212,208];draw();
   const spur=stage.getContext('2d').getImageData(Math.round(250-41*shoulderScale(visibleTop())*.816),Math.round(12+160*.816),1,1).data;
   if(spur[3]>30){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
+  // A floating strip of hood lining used to cross the throat above the zipper.
+  for(const shell of outers.filter(it=>runLayer(it)&&it.shape===8)){
+   s.picks=[tops.find(it=>runLayer(it)&&it.shape===5).id,200,212,shell.id];draw();
+   const neck=stage.getContext('2d').getImageData(245,137,10,7).data;
+   for(let i=0;i<neck.length;i+=4){
+    if(neck[i+3]<245||neck[i]<neck[i+1]+8||neck[i+1]<neck[i+2]+3){
+     report.failures++;report.examples.push(['hood lining across throat',shell.id]);break;
+    }
+   }
+  }
   stage.replaceWith(cv);
   // Switching any upper layer must keep the same portrait, including its silhouette.
   let referenceFace,referenceChin;

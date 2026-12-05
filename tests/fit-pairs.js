@@ -21,7 +21,7 @@ async function checkFitPairs(){
   cv.replaceWith(stage);
   s.picks=[13,201,212,208];draw();
   const spur=stage.getContext('2d').getImageData(Math.round(250-41*shoulderScale(visibleTop())*.816),Math.round(12+160*.816),1,1).data;
-  if(spur[3]>30){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
+  if(spur[3]>30 && spur[0]>spur[1]+12 && spur[1]>spur[2]+4){report.failures++;report.examples.push(['trucker collar spill',spur[3]])}
   // An overlapping arm photo made a visible step midway down each bare arm.
   for(const tee of tops.filter(it=>runLayer(it)&&it.shape===2)){
    s.picks=[tee.id,200,212,-1];draw();

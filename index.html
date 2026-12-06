@@ -775,6 +775,36 @@ function openingFor(it){
  const shape=shirtShape(it);
  return shape===6?outerOpenings.coat:shape===7?outerOpenings.blazer:null;
 }
+// Source rows where the original model's hands interrupted the trouser outline.
+const trouserSeams={1:173,5:157,9:173,25:173,27:171,90:172,119:153,122:154,201:150,205:164,207:169};
+const blendedTrousers=new Map();
+function blendTrouserEdge(sheet,it,cut){
+ if(blendedTrousers.has(it.id))return blendedTrousers.get(it.id);
+ const [sx,sy,w,h]=cut,cv=newCanvas(w,h),g=cv.getContext('2d');
+ g.drawImage(sheet,sx,sy,w,h,0,0,w,h);
+ const pixels=g.getImageData(0,0,w,h).data;
+ function edges(row){
+  let left=0,right=w-1;
+  while(left<right&&pixels[(row*w+left)*4+3]<128)left++;
+  while(right>left&&pixels[(row*w+right)*4+3]<128)right--;
+  return [left,right];
+ }
+ const first=trouserSeams[it.id]-18,last=trouserSeams[it.id]+12;
+ const start=edges(first),end=edges(last);
+ for(let row=first+1;row<last;row++){
+  const t=(row-first)/(last-first),[left,right]=edges(row);
+  const targetL=start[0]+(end[0]-start[0])*t,targetR=start[1]+(end[1]-start[1])*t;
+  // Adjust only the outer fabric on each side to preserve the centre seam and folds.
+  const mid=Math.floor((left+right)/2);
+  g.clearRect(0,row,w,1);
+  for(const [a,b,offset] of [[0,mid,targetL-left],[w,mid,targetR-right]]){
+   const edge=a===0?left:right,scale=(mid-edge-offset)/(mid-edge);
+   const dest=mid+(a-mid)*scale;
+   g.drawImage(sheet,sx+Math.min(a,b),sy+row,Math.abs(b-a),1,Math.min(dest,mid),row,Math.abs(mid-dest),1);
+  }
+ }
+ blendedTrousers.set(it.id,cv);return cv;
+}
 function paintLayer(c,k,it){
  c.save();
  const cut=campaignCuts[it.id];
@@ -782,7 +812,9 @@ function paintLayer(c,k,it){
   const sheet=load(campaignSheet);
   if(sheet.naturalWidth){
    c.translate(125,6);c.scale(.408,.408);
-   c.drawImage(sheet,...cut);c.restore();return;
+   if(k===1&&trouserSeams[it.id])c.drawImage(blendTrouserEdge(sheet,it,cut),...cut.slice(4));
+   else c.drawImage(sheet,...cut);
+   c.restore();return;
   }
  }
  if(it.src)wearUpload(c,it);
